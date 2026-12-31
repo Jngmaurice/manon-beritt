@@ -9,7 +9,7 @@ const TILES = [
   { href: "/admin/zeiten", title: "Freie Zeiten", text: "Einzeln oder jede Woche wiederholt" },
   { href: "/admin/sperren", title: "Urlaub & Krankheit", text: "Tage sperren, Buchungen absagen" },
   { href: "/admin/uebersicht", title: "Monatsübersicht", text: "Ritte pro Pferd und Besitzer" },
-  { href: "/admin/einstellungen", title: "Einstellungen", text: "Pufferzeit, Absagefrist, Passwort" },
+  { href: "/admin/einstellungen", title: "Einstellungen", text: "Mitteilungen, Pufferzeit, Absagefrist, Passwort" },
 ];
 
 export default function AdminHome() {

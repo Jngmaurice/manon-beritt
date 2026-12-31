@@ -9,7 +9,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const MIGRATION = path.join(here, "../../supabase/migrations/0001_init.sql");
+const MIGRATIONS = path.join(here, "../../supabase/migrations");
 
 const SUPABASE_STUB = `
 create role anon nologin;
@@ -56,7 +56,9 @@ export async function startDb() {
   await admin.connect();
   await admin.query("set timezone = 'UTC'");
   await admin.query(SUPABASE_STUB);
-  await admin.query(fs.readFileSync(MIGRATION, "utf8"));
+  for (const f of fs.readdirSync(MIGRATIONS).filter((x) => x.endsWith(".sql")).sort()) {
+    await admin.query(fs.readFileSync(path.join(MIGRATIONS, f), "utf8"));
+  }
   await admin.query(SUPABASE_GRANTS);
 
   return {

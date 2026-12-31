@@ -6,6 +6,8 @@ import {
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useOwners } from "@/components/useOwners";
+import { useHorses } from "@/components/useHorses";
+import Link from "next/link";
 import { Empty, ErrorBox, Loading, OWNER_COLORS, PageTitle, Sheet, Toggle } from "@/components/ui";
 import { IconGrip, IconPlus } from "@/components/Icons";
 import { supabaseBrowser } from "@/lib/supabase/client";
@@ -16,6 +18,8 @@ import { normalizeUsername } from "@/lib/username";
 
 export default function BesitzerPage() {
   const { owners, setOwners, error, reload } = useOwners();
+  const { horses, reload: reloadHorses } = useHorses();
+  const horseCount = (id: string) => horses.filter((h) => h.owner_id === id && h.active).length;
   const [edit, setEdit] = useState<Profile | "new" | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
 
@@ -55,7 +59,7 @@ export default function BesitzerPage() {
           <SortableContext items={owners.map((o) => o.id)} strategy={verticalListSortingStrategy}>
             <ul className="space-y-2">
               {owners.map((o) => (
-                <OwnerRow key={o.id} owner={o} onEdit={() => setEdit(o)} />
+                <OwnerRow key={o.id} owner={o} horses={horseCount(o.id)} onEdit={() => setEdit(o)} />
               ))}
             </ul>
           </SortableContext>
@@ -69,6 +73,7 @@ export default function BesitzerPage() {
           onDone={() => {
             setEdit(null);
             reload();
+            reloadHorses();
           }}
         />
       )}
@@ -76,7 +81,7 @@ export default function BesitzerPage() {
   );
 }
 
-function OwnerRow({ owner: o, onEdit }: { owner: Profile; onEdit: () => void }) {
+function OwnerRow({ owner: o, horses, onEdit }: { owner: Profile; horses: number; onEdit: () => void }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: o.id });
   return (
     <li
@@ -98,6 +103,11 @@ function OwnerRow({ owner: o, onEdit }: { owner: Profile; onEdit: () => void }) 
         <p className="truncate text-sm text-muted">Benutzername: {o.username}</p>
         <div className="mt-1 flex flex-wrap gap-1">
           {!o.active && <span className="chip bg-surface-2 text-muted">deaktiviert</span>}
+          {horses === 0 ? (
+            <Link href="/pferde" className="chip whitespace-nowrap bg-warn-soft text-warn underline">kein Pferd – anlegen</Link>
+          ) : (
+            <span className="chip whitespace-nowrap bg-surface-2 text-muted">{horses === 1 ? "1 Pferd" : `${horses} Pferde`}</span>
+          )}
           <span className={`chip whitespace-nowrap ${o.can_book ? "bg-forest-soft text-forest" : "bg-surface-2 text-muted"}`}>
             {o.can_book ? "darf buchen" : "nur ansehen"}
           </span>
@@ -118,6 +128,8 @@ function OwnerSheet({
   const [username, setUsername] = useState(owner?.username ?? "");
   const [password, setPassword] = useState("");
   const [newPw, setNewPw] = useState("");
+  const [horseName, setHorseName] = useState("");
+  const [horseStable, setHorseStable] = useState("");
   const [pwInfo, setPwInfo] = useState<string | null>(null);
   const [color, setColor] = useState(owner?.color ?? firstFree);
   const [canBook, setCanBook] = useState(owner?.can_book ?? true);
@@ -133,7 +145,7 @@ function OwnerSheet({
     setBusy(true);
     setError(null);
     if (!owner) {
-      const res = await createMember({ username, password, name, color, can_book: canBook, can_cancel: canCancel, sees_names: seesNames });
+      const res = await createMember({ username, password, name, color, can_book: canBook, can_cancel: canCancel, sees_names: seesNames, horse_name: horseName, horse_stable: horseStable });
       setBusy(false);
       if (!res.ok) return setError(res.error);
       setInvited(true);
@@ -171,7 +183,7 @@ function OwnerSheet({
             <p>Benutzername: <strong>{normalizeUsername(username)}</strong></p>
             <p>Passwort: <strong>{password}</strong></p>
           </div>
-          <p className="text-sm text-muted">Denk daran, unter „Pferde“ noch das Pferd anzulegen.</p>
+          {!horseName.trim() && <p className="rounded-xl bg-warn-soft p-3 text-sm text-warn">Noch kein Pferd eingetragen – leg es unter „Pferde“ an, sonst kann {name} nicht buchen.</p>}
           <button className="btn-primary w-full" onClick={onDone}>Fertig</button>
         </div>
       </Sheet>
@@ -203,6 +215,20 @@ function OwnerSheet({
             <label className="label" htmlFor="opw">Passwort (mind. 8 Zeichen)</label>
             <input id="opw" className="input" required autoComplete="off" value={password} onChange={(e) => setPassword(e.target.value)} />
             <p className="mt-1 text-sm text-muted">Du gibst es der Person weiter. Sie kann es später selbst ändern.</p>
+          </div>
+        )}
+        {!owner && (
+          <div className="space-y-3 rounded-xl border border-line p-3">
+            <p className="font-semibold">Pferd <span className="font-normal text-muted">(nötig zum Buchen)</span></p>
+            <div>
+              <label className="label" htmlFor="ohorse">Name des Pferdes</label>
+              <input id="ohorse" className="input" placeholder="z. B. Luna" value={horseName} onChange={(e) => setHorseName(e.target.value)} />
+            </div>
+            <div>
+              <label className="label" htmlFor="ostable">Stall (optional)</label>
+              <input id="ostable" className="input" placeholder="z. B. Hof Lindenau" value={horseStable} onChange={(e) => setHorseStable(e.target.value)} />
+            </div>
+            <p className="text-sm text-muted">Weitere Pferde und Besonderheiten trägst du unter „Pferde“ ein.</p>
           </div>
         )}
         <div>

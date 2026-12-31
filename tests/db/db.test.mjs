@@ -439,3 +439,25 @@ test("Admin-Rolle wird auch übernommen, wenn app_metadata erst nachträglich ge
   const { rows } = await su.query("select role from profiles where id = $1", [id]);
   assert.equal(rows[0].role, "admin");
 });
+
+test("Mitteilungen: Schlüssel bleiben geheim, nur Manon meldet Geräte an", async () => {
+  await su.query("insert into app_secrets (id, vapid_public, vapid_private) values (1, 'pub', 'geheim') on conflict do nothing");
+  const anna = await as(ids.anna);
+  const manon = await as(ids.manon);
+  const anon = await as(null);
+  for (const c of [anna, manon, anon]) {
+    const { rows } = await c.query("select * from app_secrets").catch(() => ({ rows: [] }));
+    assert.equal(rows.length, 0, "niemand außer dem Server sieht die Schlüssel");
+  }
+  await rejects(
+    anna.query("insert into push_subscriptions (user_id, endpoint, p256dh, auth) values ($1, 'https://x/1', 'a', 'b')", [ids.anna]),
+    "42501",
+  );
+  await rejects(
+    manon.query("insert into push_subscriptions (user_id, endpoint, p256dh, auth) values ($1, 'https://x/2', 'a', 'b')", [ids.anna]),
+    "42501",
+  );
+  await manon.query("insert into push_subscriptions (user_id, endpoint, p256dh, auth) values ($1, 'https://x/3', 'a', 'b')", [ids.manon]);
+  const { rows: own } = await anna.query("select * from push_subscriptions");
+  assert.equal(own.length, 0, "Besitzer sehen Manons Geräte nicht");
+});

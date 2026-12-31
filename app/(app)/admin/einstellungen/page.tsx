@@ -4,6 +4,7 @@ import { ErrorBox, Loading, PageTitle } from "@/components/ui";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { friendlyError } from "@/lib/errors";
 import { PasswordCard } from "@/components/PasswordCard";
+import { PushCard } from "@/components/PushCard";
 
 const BUFFERS = [0, 5, 10, 15, 20, 30];
 const DEADLINES = [0, 2, 6, 12, 24, 48, 72];
@@ -85,6 +86,7 @@ export default function EinstellungenPage() {
         {saved && <p className="rounded-xl bg-free-soft p-3 text-sm text-free">Gespeichert ✓</p>}
         <button className="btn-primary w-full" onClick={save} disabled={busy}>{busy ? "…" : "Speichern"}</button>
       </div>
+      <PushCard />
       <PasswordCard />
     </div>
   );

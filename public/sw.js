@@ -1,6 +1,6 @@
-// Minimaler Service Worker: macht die App installierbar und zeigt
-// ohne Netz eine freundliche Offline-Seite. Daten kommen immer live.
-const CACHE = "beritt-v1";
+// Service Worker: macht die App installierbar, zeigt ohne Netz eine
+// Offline-Seite und empfängt Push-Mitteilungen (neue Buchungen).
+const CACHE = "beritt-v2";
 const OFFLINE = "/offline";
 
 self.addEventListener("install", (event) => {
@@ -38,4 +38,36 @@ self.addEventListener("fetch", (event) => {
       ),
     );
   }
+});
+
+self.addEventListener("push", (event) => {
+  let msg = { title: "Manon Theobald Beritt", body: "Neue Buchung", url: "/kalender" };
+  try {
+    msg = { ...msg, ...event.data.json() };
+  } catch {}
+  event.waitUntil(
+    self.registration.showNotification(msg.title, {
+      body: msg.body,
+      icon: "/pwa-icon/192",
+      badge: "/pwa-icon/96",
+      tag: msg.tag,
+      data: { url: msg.url || "/kalender" },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = new URL(event.notification.data?.url || "/kalender", self.location.origin).href;
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+      for (const c of list) {
+        if (c.url.startsWith(self.location.origin)) {
+          c.navigate(target);
+          return c.focus();
+        }
+      }
+      return self.clients.openWindow(target);
+    }),
+  );
 });

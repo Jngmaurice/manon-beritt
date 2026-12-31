@@ -12,6 +12,8 @@ export type MemberInput = {
   can_book: boolean;
   can_cancel: boolean;
   sees_names: boolean;
+  horse_name?: string;
+  horse_stable?: string;
 };
 
 async function requireAdmin(): Promise<string | null> {
@@ -49,6 +51,14 @@ export async function createMember(input: MemberInput): Promise<Result> {
     .update({ name, color: input.color, can_book: input.can_book, can_cancel: input.can_cancel, sees_names: input.sees_names })
     .eq("id", data.user.id);
   if (upd) return { ok: false, error: upd.message };
+
+  const horse = input.horse_name?.trim();
+  if (horse) {
+    const { error: hErr } = await service
+      .from("horses")
+      .insert({ owner_id: data.user.id, name: horse, stable: input.horse_stable?.trim() || null });
+    if (hErr) return { ok: false, error: `Benutzer angelegt, aber das Pferd konnte nicht gespeichert werden: ${hErr.message}` };
+  }
   return { ok: true };
 }
 

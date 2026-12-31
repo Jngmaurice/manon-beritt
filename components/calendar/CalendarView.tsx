@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useCalendar } from "./useCalendar";
 import { useProfile } from "../ProfileContext";
 import { useHorses } from "../useHorses";
@@ -15,7 +16,7 @@ import type { CalBooking } from "@/lib/types";
 export function CalendarView() {
   const me = useProfile();
   const { week, setWeek, currentWeek, data, loading, error, reload } = useCalendar();
-  const { horses } = useHorses();
+  const { horses, loading: horsesLoading } = useHorses();
   const [booking, setBooking] = useState<BookingTarget | null>(null);
   const [detail, setDetail] = useState<CalBooking | null>(null);
   const [windowEdit, setWindowEdit] = useState<WindowTarget | null>(null);
@@ -84,6 +85,25 @@ export function CalendarView() {
       </div>
 
       <Legend />
+
+      {!horsesLoading && !isPastWeek && (!activeHorses.length || (!me.isAdmin && !me.can_book)) && (
+        <div className="mb-4 rounded-2xl border border-sand bg-sand-soft p-4">
+          {me.isAdmin ? (
+            <>
+              <p className="font-semibold">Noch kein Pferd angelegt – deshalb kann niemand buchen.</p>
+              <p className="mt-1 text-sm text-muted">Lege unter „Pferde“ für jeden Besitzer sein Pferd an. Danach lassen sich die freien Zeiten antippen und buchen.</p>
+              <Link href="/pferde" className="btn-primary mt-3 min-h-10">Pferd anlegen</Link>
+            </>
+          ) : !me.can_book ? (
+            <p className="font-semibold">Du kannst den Kalender nur ansehen. Zum Buchen wende dich bitte an Manon.</p>
+          ) : (
+            <>
+              <p className="font-semibold">Dein Konto hat noch kein Pferd – deshalb kannst du noch nicht buchen.</p>
+              <p className="mt-1 text-sm text-muted">Bitte Manon, dein Pferd in der App einzutragen. Danach kannst du die grünen freien Zeiten antippen und buchen.</p>
+            </>
+          )}
+        </div>
+      )}
 
       {error && (
         <div className="mb-4 space-y-2">

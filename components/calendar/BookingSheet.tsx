@@ -77,8 +77,17 @@ export function BookingSheet({
       ? await sb.rpc("update_booking", { p_id: editing.id, p_starts_at: startsAt, p_minutes: minutes, p_horse_id: horseId, p_note: note })
       : await sb.rpc("book", { p_horse_id: horseId, p_starts_at: startsAt, p_minutes: minutes, p_note: note });
     setBusy(false);
-    if (res.error) setError(friendlyError(res.error));
-    else onDone();
+    if (res.error) return setError(friendlyError(res.error));
+    if (!editing && !me.isAdmin && typeof res.data === "string") {
+      // Manon benachrichtigen (läuft im Hintergrund, Fehler stören die Buchung nicht)
+      fetch("/api/push/booked", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ bookingId: res.data }),
+        keepalive: true,
+      }).catch(() => {});
+    }
+    onDone();
   }
 
   const groups = useMemo(() => {
