@@ -222,6 +222,22 @@ $$;
 create trigger on_auth_user_created after insert on auth.users
   for each row execute function public.handle_new_user();
 
+-- Supabase setzt app_metadata erst nach dem Anlegen (per UPDATE).
+-- Deshalb die Admin-Rolle auch bei späteren Änderungen übernehmen.
+create or replace function public.sync_admin_role() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if coalesce(new.raw_app_meta_data ->> 'role', '') = 'admin' then
+    update profiles set role = 'admin', color = '#2f5d50' where id = new.id and role <> 'admin';
+  end if;
+  return new;
+end $$;
+revoke execute on function public.sync_admin_role() from public, anon, authenticated;
+
+drop trigger if exists on_auth_user_app_meta on auth.users;
+create trigger on_auth_user_app_meta after update of raw_app_meta_data on auth.users
+  for each row execute function public.sync_admin_role();
+
 -- Fehler mit verständlicher Meldung
 create or replace function public._fail(msg text, code text default 'P0001') returns void
 language plpgsql as $$
@@ -811,7 +827,7 @@ begin
     join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public'
   loop
     execute format('revoke execute on function %s from public, anon', f.sig);
-    if f.proname not like '\_%' and f.proname not in ('handle_new_user', 'touch_calendar') then
+    if f.proname not like '\_%' and f.proname not in ('handle_new_user', 'touch_calendar', 'sync_admin_role') then
       execute format('grant execute on function %s to authenticated', f.sig);
     else
       execute format('revoke execute on function %s from authenticated', f.sig);

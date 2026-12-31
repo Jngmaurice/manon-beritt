@@ -432,3 +432,10 @@ test("Admin wird nur über app_metadata (Server), nicht über Nutzerdaten", asyn
   // Benutzernamen sind eindeutig
   await rejects(su.query("insert into auth.users (email, raw_user_meta_data) values ('anders@x.example', '{\"username\":\"manon2\"}')"), "23505");
 });
+
+test("Admin-Rolle wird auch übernommen, wenn app_metadata erst nachträglich gesetzt wird (wie bei Supabase)", async () => {
+  const id = await createUser(su, "spaet@x.example", "Später", {});
+  await su.query(`update auth.users set raw_app_meta_data = '{"role":"admin","provider":"email"}' where id = $1`, [id]);
+  const { rows } = await su.query("select role from profiles where id = $1", [id]);
+  assert.equal(rows[0].role, "admin");
+});
