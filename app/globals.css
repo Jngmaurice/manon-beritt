@@ -1,0 +1,118 @@
+@import "tailwindcss";
+
+/* Farben als Variablen – im dunklen Modus werden nur die Werte getauscht. */
+@theme {
+  --color-paper: #f6f2ea;
+  --color-surface: #fffdf8;
+  --color-surface-2: #efe9dd;
+  --color-ink: #2a2620;
+  --color-muted: #6e665a;
+  --color-line: #ddd4c4;
+  --color-forest: #2f5d50;
+  --color-forest-ink: #ffffff;
+  --color-forest-soft: #dfeae3;
+  --color-sand: #b08a57;
+  --color-sand-soft: #f1e6d3;
+  --color-free: #3f7d5c;
+  --color-free-soft: #e6f2ea;
+  --color-danger: #a8443a;
+  --color-danger-soft: #f8e3df;
+  --color-warn: #8a6412;
+  --color-warn-soft: #f8edd2;
+
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-heading), Georgia, serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-paper: #171a17;
+    --color-surface: #1f231f;
+    --color-surface-2: #2a2f2a;
+    --color-ink: #ece6da;
+    --color-muted: #a89f90;
+    --color-line: #363c36;
+    --color-forest: #7fb49e;
+    --color-forest-ink: #10211b;
+    --color-forest-soft: #23342d;
+    --color-sand: #d3ae7b;
+    --color-sand-soft: #3a3226;
+    --color-free: #8fcaa6;
+    --color-free-soft: #1f3128;
+    --color-danger: #ee9a8f;
+    --color-danger-soft: #3d2522;
+    --color-warn: #e6c070;
+    --color-warn-soft: #3a3020;
+  }
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-sand);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+@utility btn {
+  @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+@utility btn-primary {
+  @apply btn bg-forest text-forest-ink hover:brightness-110;
+}
+
+@utility btn-secondary {
+  @apply btn border border-line bg-surface text-ink hover:bg-surface-2;
+}
+
+@utility btn-danger {
+  @apply btn bg-danger text-white hover:brightness-110;
+}
+
+@utility btn-ghost {
+  @apply btn text-forest hover:bg-forest-soft;
+}
+
+@utility input {
+  @apply min-h-12 w-full rounded-xl border border-line bg-surface px-4 text-ink placeholder:text-muted focus:border-forest focus:outline-none;
+}
+
+@utility label {
+  @apply mb-1.5 block text-sm font-semibold text-muted;
+}
+
+@utility card {
+  @apply rounded-2xl border border-line bg-surface;
+}
+
+@utility chip {
+  @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold;
+}
+
+@media (prefers-color-scheme: dark) {
+  .btn-danger {
+    color: #1d1312;
+  }
+}
+
+/* Bottom-Sheet Animation */
+@keyframes sheet-in {
+  from { transform: translateY(24px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.sheet-in { animation: sheet-in 180ms ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet-in { animation: none; }
+}
