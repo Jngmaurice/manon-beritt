@@ -7,6 +7,7 @@ import { DURATIONS, freeStarts } from "@/lib/slots";
 import { berlinDay, berlinTime, dayHeading, formatRange } from "@/lib/time";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { friendlyError } from "@/lib/errors";
+import { notifyManon } from "@/lib/notify-client";
 import type { CalBooking, CalendarData, CalWindow } from "@/lib/types";
 
 export type BookingTarget = { window: CalWindow; presetStart?: number; booking?: CalBooking };
@@ -78,15 +79,7 @@ export function BookingSheet({
       : await sb.rpc("book", { p_horse_id: horseId, p_starts_at: startsAt, p_minutes: minutes, p_note: note });
     setBusy(false);
     if (res.error) return setError(friendlyError(res.error));
-    if (!editing && !me.isAdmin && typeof res.data === "string") {
-      // Manon benachrichtigen (läuft im Hintergrund, Fehler stören die Buchung nicht)
-      fetch("/api/push/booked", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ bookingId: res.data }),
-        keepalive: true,
-      }).catch(() => {});
-    }
+    if (!me.isAdmin) notifyManon(editing ? "changed" : "booked", editing ? editing.id : res.data);
     onDone();
   }
 

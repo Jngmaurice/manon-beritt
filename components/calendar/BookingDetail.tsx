@@ -6,6 +6,7 @@ import type { HorseWithOwner } from "../useHorses";
 import { berlinDay, dayHeading, formatRange } from "@/lib/time";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { friendlyError } from "@/lib/errors";
+import { notifyManon } from "@/lib/notify-client";
 import type { CalBooking, CalendarData } from "@/lib/types";
 
 export function BookingDetail({
@@ -41,8 +42,9 @@ export function BookingDetail({
     setError(null);
     const { error } = await supabaseBrowser().rpc("cancel_booking", { p_id: b.id, p_reason: reason });
     setBusy(false);
-    if (error) setError(friendlyError(error));
-    else onDone();
+    if (error) return setError(friendlyError(error));
+    if (!me.isAdmin) notifyManon("cancelled", b.id);
+    onDone();
   }
 
   async function ridden(value: boolean) {
